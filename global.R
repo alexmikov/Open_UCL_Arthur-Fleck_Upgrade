@@ -263,5 +263,5 @@ sidebar_license_html <- HTML('<p style="font-size:11px; margin-left:15px;">
      T. Chambers, A.Mikov, M. Salmon<br>
      A. Bull<br>
      <br>
-     Version 8.07 Velvet Cactus<br>
+     Version 8.09 Velvet Drama<br>
      </p>')

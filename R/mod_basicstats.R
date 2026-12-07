@@ -370,7 +370,8 @@ mod_basicstats_server <- function(id) {
       names <- names(values$show_stats)
       values1 <- unlist(values$show_stats)
 
-      # Set up first fifteen values: DESCRIPTIVE STATS n through skewness (incl. Q1-Q4)
+      # DESCRIPTIVE STATS: n to median (values 1 - 7) and sd to skewness (12 - 15)
+      desc_rows <- c(1:7, 12:15)
       text1 <- sprintf(
         '<table class="w3-table-all notranslate">
         <tbody>
@@ -380,8 +381,25 @@ mod_basicstats_server <- function(id) {
         paste0(
           sprintf(
             '<tr><td style="width:250px;">%s</td><td>%s</td></tr>',
-            names[1:15],
-            values1[1:15]
+            names[desc_rows],
+            values1[desc_rows]
+          ),
+          collapse = "\n"
+        )
+      )
+
+      # QUANTILES: Q1 - Q4 (values 8 - 11), their own group under Descriptive Stats
+      text1q <- sprintf(
+        '<table class="w3-table-all notranslate">
+        <tbody>
+        <tr><h4 style = "font-weight : bold;">Quantiles : </h4></tr>
+        %s
+        </tbody></table><br/>',
+        paste0(
+          sprintf(
+            '<tr><td style="width:250px;">%s</td><td>%s</td></tr>',
+            names[8:11],
+            values1[8:11]
           ),
           collapse = "\n"
         )
@@ -404,7 +422,7 @@ mod_basicstats_server <- function(id) {
         )
       )
 
-      HTML(paste0(text1, text2, collapse = "<br/>"))
+      HTML(paste0(text1, text1q, text2, collapse = "<br/>"))
     })
 
     # Structure for second column of results
