@@ -1,4 +1,4 @@
-# OPEN UCL 8.02 Version "Bing Crosby" #############################################################
+# OPEN UCL 8.07 Version "Velvet Cactus" #############################################################
 # app.R
 #
 # This file is now the "assembly" file. It:
@@ -72,7 +72,7 @@ ui <- dashboardPage(
   dashboardHeader(
     # Header bar is 50px tall; a 30px logo needs a 10px top margin to sit
     # vertically centred ((50 - 30) / 2 = 10).
-    title = HTML("<img src='Open ucl LOGO.png' height='30px' align='left' style='margin-top: 10px;'> V8.02")
+    title = HTML("<img src='Open ucl LOGO.png' height='30px' align='left' style='margin-top: 10px;'> V8.07")
   ),
   sidebar,
   body

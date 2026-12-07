@@ -33,7 +33,7 @@ date: must be entered as dd/mm/yyyy format
 Col 2
 id: is well or sample location identifier ed: MW1, MW2 etc
 
-Col 3 and onward contain the results. Each analyte name in the header lines must be preceded by the word analyte followed by a space and then the name of the analytes. The app looks for the word "analyte" to determine what to plot.
+Col 3 and onward contain the results, one column per analyte, with the analyte name as the column header (e.g. benzene, toluene). Every column after the id column is treated as an analyte. Files in the older format, where each header starts with the word "analyte" (e.g. "analyte benzene"), still work: the prefix is removed automatically.
 
 Example file layout
 <div class="ox-hugo-table basic-styling">
@@ -44,7 +44,7 @@ Example file layout
 
 </div>
 
-|date        |   |id  |   |analyte benzene |   |analyte ethylbenzene |analyte toluene  |analyte xylene |analyte TRH(F1)  |
+|date        |   |id  |   |benzene         |   |ethylbenzene         |toluene          |xylene         |TRH(F1)          |
 |:----------|:-:|:--|:-:|:---------------|:-:|:---------------------|:-----------------|:---------------|:-----------------|
 |1/08/2011   |   |MW1 |   |1435            | |0                    |0                |0              |0                |
 |1/02/2013   |   |MW1 |   |1234            | |3.7                  | 3.7             | 2             | 2.5             |

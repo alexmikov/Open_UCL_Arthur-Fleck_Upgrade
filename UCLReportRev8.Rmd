@@ -1,6 +1,11 @@
 ---
-#title: "Open UCL Report Rev8.1"
-output: 
+#title: "Open UCL Report Rev8.07"
+output: pdf_document
+header-includes:
+  - \usepackage{float}
+  - \floatplacement{table}{H}
+  - \setlength{\intextsep}{6pt}
+geometry: margin=0.75in
 params:
   type: ''
   data: NA
@@ -14,7 +19,7 @@ params:
   my_boxplotlog: NA
   my_histlog: NA
 ---
-# Open UCL Report Rev8.1 (Open UCL Beta Ver 7.2C Harbour Velvet)
+# Open UCL Report Rev8.1 (Open UCL Ver 8.07)
 <p>&nbsp;</p>
 ```{r, comment="", warning=FALSE, message=FALSE, echo=FALSE}
 cat('Report Date & Time: ', as.character(Sys.time()))
@@ -85,17 +90,28 @@ for(i in names(params$data)) {
   tmp = rbind(tmp[1:33, ], new_row5, tmp[- (1:33), ])
   tmp = rbind(tmp[1:42, ], new_row6, tmp[- (1:42), ])
 
-  print(knitr::kable(list(tmp[c(1), 2]), col.names = NULL, row.names = FALSE)) #interim solution for page headings is a kable table but limited to a single value row 1 col 2 with col names = NULL and row names FALSE. Although it seems to work well enough.
+  cat(knitr::kable(list(tmp[c(1), 2]), format = "latex", col.names = NULL, row.names = FALSE), sep = "\n") #interim solution for page headings is a kable table but limited to a single value row 1 col 2 with col names = NULL and row names FALSE. Although it seems to work well enough.
+  # Left column = Descriptive Stats + Log Transformed (rows 2:22).
+  # Right column starts with Normality Tests (rows 23:27), then UCLs and Other Results.
   # UCL Support Data rows (43:48) are only printed when a Nominated Guideline Value was entered
-  right_rows <- if (is.na(tmp$value[44])) c(28:42) else c(28:48)
-  print(knitr::kable(list(tmp[c(2:27), ], tmp[right_rows, ]), col.names = NULL))
+  has_gv <- !is.na(tmp$value[44])
+  right_rows <- if (has_gv) c(23:48) else c(23:42)
+  cat("\n\\begingroup\\small\n")
+  cat(knitr::kable(list(tmp[c(2:22), ], tmp[right_rows, ]), format = "latex", col.names = NULL), sep = "\n")
+  cat("\\endgroup\n\n")
 
-
-  # Left column = raw data plots, right column = log data plots
-  grid.arrange(params$my_qqplot[[i]], params$my_qqplotlog[[i]],
-               params$my_boxplot[[i]], params$my_boxplotlog[[i]],
-               params$my_hist[[i]], params$my_histlog[[i]], ncol=2,
-             heights=unit(c(40,40,40), c("mm", "mm", "mm")))
+  # Left column = raw data plots, right column = log data plots.
+  # The plots fill the rest of the page: a little shorter when the UCL Support
+  # Data rows make the results table longer.
+  plot_height <- if (has_gv) 4.4 else 5.1   # inches
+  plot_file <- knitr::fig_path(paste0("-plots-", match(i, names(params$data)), ".pdf"))
+  dir.create(dirname(plot_file), recursive = TRUE, showWarnings = FALSE)
+  ggsave(plot_file,
+         arrangeGrob(params$my_qqplot[[i]], params$my_qqplotlog[[i]],
+                     params$my_boxplot[[i]], params$my_boxplotlog[[i]],
+                     params$my_hist[[i]], params$my_histlog[[i]], ncol = 2),
+         width = 6.5, height = plot_height, units = "in")
+  cat(sprintf("\n\\begin{center}\\includegraphics[width=6.5in,height=%sin]{%s}\\end{center}\n", plot_height, plot_file))
   cat("\n\\newpage\n")
 }
 ```

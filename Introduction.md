@@ -1,27 +1,26 @@
 # Open UCL
-**Open UCL is not up to version 8.02 so we can hardly call it a Beta any more but there are still few bugs and some things may not work perfectly however as far as we know the calculations are correct. Version 8.02 has some new tricks. See below for a summary**
+**Open UCL is now up to version 8.07 so we can hardly call it a Beta any more but there are still few bugs and some things may not work perfectly however as far as we know the calculations are correct. Version 8.07 has some new tricks. See below for a summary**
 
 The App code has been split up into modules with each tab having its own module. This was introduced to reduce the app code complexity.
-
-- Some additional descriptive data has been included in the output. Quantile values are now listed and it is planned to use these values in later functions.
-
-- Some additional plots gave been added and there are some changes to the box a whisker plots.
-
-- Once you have loaded a data set you have the option of telling open ucl a guideline value to place on the plots.
-
+- Some additional descriptive data has been included in the output. Quantile values are now listed and it is planned to use these value in later functions.
+- Some additional plots have been added and there are some changes to the box a whisker plots.
+- Once you have loaded a data set you have the option of telling open UCL a guideline value to place on the plots.
 - You can also add a UCL line of choice on the plots. 
+- A density line has been added to the histograms.
+- The web address for new versions of open UCL will stay the same in future. The code will be updated from time to time but the address will remain.
 
-- A density line has been added to the histograms
+The older versions are available using the links below or on GitHUB but they will no longer be developed. The PDF reporting had bugs and did not work all the time.
 
-The older version and the V8.02 are available on the git hub and also continue to work at the following links.
-Insert Link https://openstatsonline.shinyapps.io/Open_UCL_V5_05/
-Insert Link 
+https://openstatsonline.shinyapps.io/Open_UCL_V503/
+
+https://openstatsonline.shinyapps.io/Open_UCL_V5_05/
+
 
 
 ## 1 Overview
-Open UCL is a free online tool developed to provide a concise statistical summary of analytical data sets for contaminated land assessment and remediation projects. However, Open UCL may be used for any data set. Open UCL is an open-source project. The code is available on a <b><a href="https://github.com/open-stats-online/openucl_02/">Github repository</a></b>. You can use this repository to submit bug reports directly to us if you wish.
+Open UCL is a free online tool developed to provide a concise statistical summary of analytical data sets for contaminated land assessment and remediation projects. However, Open UCL may be used for any data set. Open UCL is an open-source project. The code is available on a <b><a href="https://github.com/open-stats-online">Github repository</a></b>. You can use this repository to submit bug reports directly to us if you wish.
 
-Open UCL is a Web-based application using R and Shiny to enable platform-independent access. It has the advantage of not requiring a particular operating system, hardware, or other software. All you need is Internet access, a browser and a spreadsheet. Currently, recognised data formats for spreadsheets are Microsoft Excel (.xls or .xlsx), Open Document (.ods) and Comma Separated Value (.csv) files. The output is presented on the screen or downloaded in Portable Document Format (.pdf), so a PDF reader is also useful.
+Open UCL is a Web-based application using R and Shiny to enable platform-independent access. It has the advantage of not requiring a particular operating system, hardware, or other software. All you need is internet access, a browser and a spreadsheet. Currently, recognised data formats for spreadsheets are Microsoft Excel (.xls or .xlsx), Open Document (.ods) and Comma Separated Value (.csv) files. The output is presented on the screen or downloaded in Portable Document Format (.pdf), so a PDF reader is also useful.
 
 The website will timeout and disconnect if idle for a while. This feature is to reduce the overheads of running the website. Simply reload the page if this happens to continue.
 

@@ -84,16 +84,23 @@ Zou_UCL <- function(value, conf) {
 #           c("Students t UCL" = 30.1, "Zou UCL" = 31.4). Each is drawn as a
 #           dark blue dashed line labelled on the left with its name and value.
 #           NA values (e.g. Lands HUCL for n > 200) are skipped.
-raincloud_box <- function(y, label, title, ylab, gv = NA, ucl = NULL) {
-  df <- data.frame(name = label, y = y[is.finite(y)])
+#   log_scale : TRUE plots y (raw, positive values) on a log10 Y axis. The box,
+#           whiskers, violin and extreme-value markers are then worked out on the
+#           log scale, and the mean diamond is the geometric mean.
+raincloud_box <- function(y, label, title, ylab, gv = NA, ucl = NULL, log_scale = FALSE) {
+  keep <- is.finite(y)
+  if (log_scale) keep <- keep & y > 0 # zero/negative values cannot go on a log axis
+  df <- data.frame(name = label, y = y[keep])
 
   box_nudge <- position_nudge(x = 0.12) # box position, right of the rain
   box_width <- 0.08
 
   # Values beyond 1.5 x IQR from the box (same rule as a standard box plot)
-  q <- quantile(df$y, c(0.25, 0.75), names = FALSE)
+  # (on a log axis the rule is applied to the log values, matching the box drawn)
+  y_box <- if (log_scale) log10(df$y) else df$y
+  q <- quantile(y_box, c(0.25, 0.75), names = FALSE)
   iqr <- q[2] - q[1]
-  extremes <- df[df$y < q[1] - 1.5 * iqr | df$y > q[2] + 1.5 * iqr, , drop = FALSE]
+  extremes <- df[y_box < q[1] - 1.5 * iqr | y_box > q[2] + 1.5 * iqr, , drop = FALSE]
 
   p <- ggplot(df, aes(x = name, y = y)) +
     geom_rain(
@@ -113,15 +120,26 @@ raincloud_box <- function(y, label, title, ylab, gv = NA, ucl = NULL) {
     theme_linedraw() +
     labs(title = title, x = "Analyte", y = ylab)
 
+  # Log10 Y axis: plain-number labels (e.g. 0.5, 1, 2, 5, 10) and log tick marks
+  if (log_scale) {
+    p <- p +
+      scale_y_log10(
+        breaks = scales::breaks_log(n = 6),
+        labels = function(b) ifelse(is.na(b), NA, format(b, scientific = FALSE, drop0trailing = TRUE, trim = TRUE))
+      ) +
+      annotation_logticks(sides = "l")
+  }
+
   # Collect the reference lines to draw: guideline (red) and any selected UCLs (dark blue)
   ref_lines <- data.frame(y = numeric(0), label = character(0), colour = character(0))
 
-  if (!is.null(gv) && !is.na(gv)) {
+  if (!is.null(gv) && !is.na(gv) && (!log_scale || gv > 0)) {
     ref_lines <- rbind(ref_lines, data.frame(y = gv, label = "Guideline", colour = "red"))
   }
 
   if (!is.null(ucl) && length(ucl) > 0) {
     ucl <- ucl[!is.na(ucl) & is.finite(ucl)]
+    if (log_scale) ucl <- ucl[ucl > 0] # a log axis cannot show zero/negative values
     if (length(ucl) > 0) {
       ref_lines <- rbind(ref_lines, data.frame(
         y = unname(ucl),
@@ -245,5 +263,5 @@ sidebar_license_html <- HTML('<p style="font-size:11px; margin-left:15px;">
      T. Chambers, A.Mikov, M. Salmon<br>
      A. Bull<br>
      <br>
-     Version 8.02 Bing Crosby<br>
+     Version 8.07 Velvet Cactus<br>
      </p>')

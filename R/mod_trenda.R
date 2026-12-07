@@ -139,22 +139,36 @@ mod_trend_server <- function(id) {
         return()
       }
 
+      # Tidy the column headers. Column 1 is the date, column 2 is the id, and
+      # every column after that is an analyte. Headers are trimmed of stray
+      # spaces/tabs and an optional "analyte " prefix is removed, so files in the
+      # old format ("analyte benzene") and the new format ("benzene") both work.
+      df_trend <- values$org_data_trend
+      if (ncol(df_trend) < 3) {
+        showNotification("The data file needs a date column, an id column and at least one analyte column.", duration = 10, type = "message")
+        return()
+      }
+      hdr <- trimws(names(df_trend))
+      hdr <- trimws(sub("^analyte[[:space:]]+", "", hdr, ignore.case = TRUE))
+      hdr[1:2] <- c("date", "id")
+      names(df_trend) <- make.unique(hdr)
+      analyte_cols <- names(df_trend)[-(1:2)]
+
       # Convert values in accordance with the selected method for managing non detects
       if (input$btn1_trend == "zero") {
-        values$data_trend <- values$org_data_trend %>% mutate(across(starts_with("analyte"), ~ as.numeric(replace(., grepl("<", .), 0))))
+        values$data_trend <- df_trend %>% mutate(across(all_of(analyte_cols), ~ as.numeric(replace(., grepl("<", .), 0))))
       } else if (input$btn1_trend == "half") {
-        values$data_trend <- values$org_data_trend %>% mutate(across(starts_with("analyte"), ~ as.numeric(ifelse(grepl("<", .), parse_number(.) / 2, .))))
+        values$data_trend <- df_trend %>% mutate(across(all_of(analyte_cols), ~ as.numeric(ifelse(grepl("<", .), parse_number(.) / 2, .))))
       } else if (input$btn1_trend == "same") {
-        values$data_trend <- values$org_data_trend %>% mutate(across(starts_with("analyte"), ~ parse_number(as.character(.))))
+        values$data_trend <- df_trend %>% mutate(across(all_of(analyte_cols), ~ parse_number(as.character(.))))
       }
 
       # Collate the data. Convert submitted format to format that Kendall test likes
       values$df_l_trend <- values$data_trend %>%
         mutate(date = dmy(date)) %>%
         pivot_longer(
-          cols = starts_with("analyte"),
+          cols = all_of(analyte_cols),
           names_to = "analyte",
-          names_prefix = "analyte ",
           values_to = "result",
           values_drop_na = TRUE
         )

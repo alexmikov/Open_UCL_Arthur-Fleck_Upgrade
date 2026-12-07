@@ -404,8 +404,17 @@ mod_basicstats_server <- function(id) {
         )
       )
 
-      # Set up values 20 - 23: NORMALITY TESTS
-      text3 <- sprintf(
+      HTML(paste0(text1, text2, collapse = "<br/>"))
+    })
+
+    # Structure for second column of results
+    output$column2 <- renderText({
+      req(values$sum_stats)
+      names <- names(values$show_stats)
+      values1 <- unlist(values$show_stats)
+
+      # NORMALITY TESTS (values 20 - 23), shown at the top of the second column
+      text0 <- sprintf(
         '<table class="w3-table-all notranslate">
         <tbody>
         <tr><h4 style = "font-weight : bold;">Normality Tests : </h4></tr>
@@ -420,15 +429,6 @@ mod_basicstats_server <- function(id) {
           collapse = "\n"
         )
       )
-
-      HTML(paste0(text1, text2, text3, collapse = "<br/>"))
-    })
-
-    # Structure for second column of results
-    output$column2 <- renderText({
-      req(values$sum_stats)
-      names <- names(values$show_stats)
-      values1 <- unlist(values$show_stats)
 
       # Display UCLs
       text1 <- sprintf(
@@ -485,7 +485,7 @@ mod_basicstats_server <- function(id) {
         )
       }
 
-      HTML(paste0(text1, text2, text3, collapse = "<br/>"))
+      HTML(paste0(text0, text1, text2, text3, collapse = "<br/>"))
     })
 
     # Analyte selection dropdown
@@ -543,8 +543,9 @@ mod_basicstats_server <- function(id) {
       # and optional UCL lines (selected via the ucl_lines check boxes)
       gv <- values$guideline
       ucl_sel <- input$ucl_lines
-      values$my_boxplot <- lapply(data, function(x) {
-        nm <- unique(x$name)
+      # Selected UCL values for one analyte (NULL when none are ticked).
+      # Shared by the raw and log Box & Whisker plots.
+      get_ucl_vals <- function(nm) {
         ucl_vals <- NULL
         if (length(ucl_sel) > 0 && !is.null(values$sum_stats)) {
           stats_row <- values$sum_stats[values$sum_stats$name == nm, , drop = FALSE]
@@ -553,7 +554,12 @@ mod_basicstats_server <- function(id) {
             names(ucl_vals) <- ucl_sel
           }
         }
-        raincloud_box(x$value, nm, "Box & Whisker Plot", "Concentration", gv, ucl_vals)
+        ucl_vals
+      }
+
+      values$my_boxplot <- lapply(data, function(x) {
+        nm <- unique(x$name)
+        raincloud_box(x$value, nm, "Box & Whisker Plot", "Concentration", gv, get_ucl_vals(nm))
       })
 
       # Plot4 - Histogram with density curve (raw data)
@@ -561,11 +567,14 @@ mod_basicstats_server <- function(id) {
         hist_density(x$value, "Histogram Plot", "Concentration")
       })
 
-      # Plot5 - Raincloud Box & Whisker plot of log transformed data
-      # (zero values, e.g. non-detects set to zero, cannot be log transformed and are dropped)
+      # Plot5 - Raincloud Box & Whisker plot of the data on a log10 Y axis, with the
+      # same optional guideline and UCL lines as Plot3
+      # (zero values, e.g. non-detects set to zero, cannot go on a log axis and are dropped)
       values$my_boxplotlog <- lapply(data, function(x) {
+        nm <- unique(x$name)
         x <- x %>% filter(value > 0)
-        raincloud_box(log(x$value), unique(x$name), "Box & Whisker Plot Log Data", "Log Concentration")
+        raincloud_box(x$value, nm, "Box & Whisker Plot Log Data", "Concentration (log scale)",
+                      gv, get_ucl_vals(nm), log_scale = TRUE)
       })
 
       # Plot6 - Histogram with density curve (log transformed data)
