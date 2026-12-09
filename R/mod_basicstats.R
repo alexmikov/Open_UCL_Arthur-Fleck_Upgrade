@@ -3,7 +3,7 @@
 #
 # "Basic Stats and UCL" tab. Upload a data file, review it, calculate
 # descriptive statistics, normality tests and 95% UCLs, and generate a
-# PDF report (via UCLReportRev8.Rmd).
+# PDF report (via UCLReportRev9.Rmd).
 #
 # This is a self-contained Shiny module: mod_basicstats_ui() builds this
 # tab's UI, mod_basicstats_server() runs this tab's logic, 
@@ -203,14 +203,14 @@ mod_basicstats_server <- function(id) {
 
     # Code to generate the report PDF
     output$generate_report <- downloadHandler(
-      filename = "report.pdf",
+      filename = "OpenUCL_Report_UCL.pdf",
       content = function(file) {
         tempReport <- file.path(
           tempdir(),
-          "UCLReportRev8.Rmd"
+          "UCLReportRev9.Rmd"
         )
         file.copy(
-          "UCLReportRev8.Rmd",
+          "UCLReportRev9.Rmd",
           tempReport,
           overwrite = TRUE
         )

@@ -296,14 +296,14 @@ mod_trend_server <- function(id) {
     })
 
     output$generate_report_trend <- downloadHandler(
-      filename = "report_trend.pdf",
+      filename = "OpenUCL_Report_Trend.pdf",
       content = function(file) {
         tempReport <- file.path(
           tempdir(),
-          "TrendReport.Rmd"
+          "TrendReportRev9.Rmd"
         )
         file.copy(
-          "TrendReport.Rmd",
+          "TrendReportRev9.Rmd",
           tempReport,
           overwrite = TRUE
         )

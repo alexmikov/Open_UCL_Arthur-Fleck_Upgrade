@@ -79,7 +79,8 @@ Zou_UCL <- function(value, conf) {
 #   y     : numeric vector to plot (raw or log transformed values)
 #   label : analyte name for the x axis
 #   gv    : optional guideline value; draws a red dashed line labelled "Guideline"
-#           (label sits on the left side of the plot)
+#           (label sits on the left side of the plot; labels of nearby lines are
+#           spaced apart so they never overlap, see place_line_labels)
 #   ucl   : optional NAMED numeric vector of UCL values to draw, e.g.
 #           c("Students t UCL" = 30.1, "Zou UCL" = 31.4). Each is drawn as a
 #           dark blue dashed line labelled on the left with its name and value.
@@ -150,22 +151,94 @@ raincloud_box <- function(y, label, title, ylab, gv = NA, ucl = NULL, log_scale 
   }
 
   if (nrow(ref_lines) > 0) {
-    # Sort by value and alternate labels above/below their line so that
-    # labels for closely spaced lines (e.g. Lands H and Zou) don't overprint
     ref_lines <- ref_lines[order(ref_lines$y), , drop = FALSE]
-    ref_lines$vjust <- ifelse(seq_len(nrow(ref_lines)) %% 2 == 1, -0.5, 1.5)
+    # Work out where each label goes so that no two labels overlap
+    # (see place_line_labels below). Labels keep the same order as their lines.
+    to_t   <- if (log_scale) log10 else identity # value -> position on the drawn axis
+    from_t <- if (log_scale) function(v) 10^v else identity
+    lab_t  <- place_line_labels(to_t(ref_lines$y), to_t(df$y))
+    ref_lines$label_y <- from_t(lab_t$pos)
+    # No border round the label box (the argument was renamed in ggplot2 4.0)
+    no_border <- if (utils::packageVersion("ggplot2") >= "4.0.0") list(linewidth = 0) else list(label.size = 0)
 
+    # All the lines first, then all the labels, so no line is drawn over a label
     for (k in seq_len(nrow(ref_lines))) {
       p <- p +
         geom_hline(yintercept = ref_lines$y[k], linetype = "dashed",
-                   colour = ref_lines$colour[k], linewidth = 0.8) +
-        # x = -Inf with hjust < 0 places the label just inside the LEFT edge of the panel
-        annotate("text", x = -Inf, y = ref_lines$y[k], label = ref_lines$label[k],
-                 hjust = -0.05, vjust = ref_lines$vjust[k],
-                 colour = ref_lines$colour[k], size = 4)
+                   colour = ref_lines$colour[k], linewidth = 0.8)
     }
+    for (k in seq_len(nrow(ref_lines))) {
+      p <- p +
+        # x = -Inf with hjust < 0 places the label just inside the LEFT edge of the panel.
+        # Labels have a see-through white box, so a label that has been moved
+        # off its own line stays readable where it crosses another line.
+        do.call(annotate, c(list("label", x = -Inf, y = ref_lines$label_y[k],
+                                 label = ref_lines$label[k], hjust = -0.03, vjust = 0.5,
+                                 colour = ref_lines$colour[k], size = 3.5,
+                                 fill = scales::alpha("white", 0.8),
+                                 label.padding = unit(0.1, "lines")),
+                            no_border))
+    }
+    # Make room on the axis for the top and bottom labels
+    p <- p + expand_limits(y = from_t(c(min(lab_t$pos) - lab_t$gap / 2,
+                                        max(lab_t$pos) + lab_t$gap / 2)))
   }
   p
+}
+
+# Label positions for the Guideline / UCL lines on the Box & Whisker plots.
+#   line_y : line values, sorted low to high, on the axis scale (log10 values
+#            for a log axis)
+#   data_y : the plotted data on the same scale (sets the axis range)
+#   gap_frac : space each label needs, as a fraction of the axis range. 0.12
+#            suits label size 3.5 on both the screen plot and the PDF report.
+# Each label wants to sit just above its own line. Where labels would be
+# closer than one label height they are pushed apart as a group, as little
+# as possible, so they never overprint and stay in line order (lowest line =
+# lowest label). The axis range grows when labels are pushed past the data,
+# so the spacing is recalculated a few times until it settles.
+# Returns list(pos = label centre positions, gap = label spacing used).
+place_line_labels <- function(line_y, data_y, gap_frac = 0.12) {
+  base_lo <- min(c(data_y, line_y), na.rm = TRUE)
+  base_hi <- max(c(data_y, line_y), na.rm = TRUE)
+  pos <- line_y
+  gap <- 0
+  for (iter in 1:6) {
+    rng <- max(c(base_hi, pos + gap / 2)) - min(c(base_lo, pos - gap / 2))
+    if (!is.finite(rng) || rng <= 0) rng <- max(abs(base_hi), 1)
+    rng <- rng * 1.1 # ggplot adds 5% padding at each end
+    gap <- gap_frac * rng
+    target <- line_y + gap * 0.55 # just above the line
+
+    # Spread the labels: merge any labels that would overlap into a block,
+    # centre each block on its labels' wanted positions, and repeat until no
+    # blocks overlap (keeps every label as near its line as possible).
+    n <- length(target)
+    blocks <- lapply(seq_len(n), function(i) list(first = i, last = i, start = target[i]))
+    repeat {
+      merged <- FALSE
+      if (length(blocks) > 1) {
+        for (b in 2:length(blocks)) {
+          prev <- blocks[[b - 1]]
+          prev_end <- prev$start + (prev$last - prev$first) * gap
+          if (blocks[[b]]$start < prev_end + gap - 1e-12) {
+            idx <- prev$first:blocks[[b]]$last
+            blocks[[b - 1]] <- list(first = prev$first, last = blocks[[b]]$last,
+                                    start = mean(target[idx] - (idx - prev$first) * gap))
+            blocks[[b]] <- NULL
+            merged <- TRUE
+            break
+          }
+        }
+      }
+      if (!merged) break
+    }
+    for (bl in blocks) {
+      idx <- bl$first:bl$last
+      pos[idx] <- bl$start + (idx - bl$first) * gap
+    }
+  }
+  list(pos = pos, gap = gap)
 }
 
 
@@ -263,5 +336,5 @@ sidebar_license_html <- HTML('<p style="font-size:11px; margin-left:15px;">
      T. Chambers, A.Mikov, M. Salmon<br>
      A. Bull<br>
      <br>
-     Version 8.09 Velvet Drama<br>
+     Version 8.11 Bitter Comedy<br>
      </p>')

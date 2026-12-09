@@ -1,5 +1,5 @@
 # Open UCL
-**Open UCL is now up to version 8.09 so we can hardly call it a Beta any more but there are still few bugs and some things may not work perfectly however as far as we know the calculations are correct. This version has some new tricks. See below for a summary**
+**Open UCL is now up to version 8.11 so we can hardly call it a Beta any more but there are still few bugs and some things may not work perfectly however as far as we know the calculations are correct. This version has some new tricks. See below for a summary**
 
 The App code has been split up into modules with each tab having its own module. This was introduced to reduce the app code complexity.
 - Some additional descriptive data has been included in the output. Quantile values are now listed and it is planned to use these value in later functions.
