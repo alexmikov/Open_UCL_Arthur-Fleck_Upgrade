@@ -1,0 +1,177 @@
+---
+#title: "Open UCL UCL Report Rev10"
+output:
+  pdf_document:
+    latex_engine: xelatex
+header-includes:
+  - \usepackage{float}
+  - \floatplacement{table}{H}
+  - \setlength{\intextsep}{6pt}
+  - \usepackage{array}
+  - \usepackage{fontspec}
+  - \IfFontExistsTF{Arial}{\setmainfont{Arial}\setsansfont{Arial}}{\IfFontExistsTF{Liberation Sans}{\setmainfont{Liberation Sans}\setsansfont{Liberation Sans}}{\IfFontExistsTF{TeX Gyre Heros}{\setmainfont{TeX Gyre Heros}\setsansfont{TeX Gyre Heros}}{}}}
+geometry: "left=0.5in,right=0.5in,top=0.75in,bottom=0.75in"
+params:
+  type: ''
+  data: NA
+  title: ''
+  filename: ''
+  dropdown: ''
+  groups: NA
+  notes: NA
+  my_qqplot: NA
+  my_qqplotlog: NA
+  my_boxplot: NA
+  my_hist: NA
+  my_boxplotlog: NA
+  my_histlog: NA
+---
+# Open UCL Report Rev10 (Open UCL Ver 10.00)
+<p>&nbsp;</p>
+```{r, warning=FALSE, message=FALSE, echo=FALSE, results="asis"}
+# Font: Arial when it is installed on the computer making the report (it comes
+# with macOS, Windows and Microsoft Office). Otherwise Liberation Sans or
+# TeX Gyre Heros, free look-alikes, and failing that the LaTeX default font.
+# The plot text is also Arial (see report_font below).
+
+# Escape text so it prints as typed in LaTeX (names can hold _ % & # etc.)
+tex_escape <- function(x) {
+  x <- as.character(x)
+  x[is.na(x)] <- "NA"
+  x <- gsub("\\", "\\textbackslash{}", x, fixed = TRUE)
+  x <- gsub("([#$%&_{}])", "\\\\\\1", x)
+  x <- gsub("~", "\\textasciitilde{}", x, fixed = TRUE)
+  x <- gsub("^", "\\textasciicircum{}", x, fixed = TRUE)
+  x
+}
+cat("\\noindent\\textbf{Report Date \\& Time:} ", tex_escape(as.character(Sys.time())), " \\newline\n", sep = "")
+cat("\\textbf{Data File Name:} ", tex_escape(params$filename), " \\newline\n", sep = "")
+cat("\\textbf{Report Title:} ", tex_escape(params$title), "\n", sep = "")
+```
+<p>&nbsp;</p>
+Open UCL is licensed under a Creative
+Commons Attribution-NonCommercial-
+ShareAlike 4.0 International License and is
+the work of **T. Chambers, A. Mikov, M. Salmon and A. Bull**.
+Under the license terms you are free to:
+
+**Share** — copy and redistribute the material
+in any medium or format
+
+**Adapt** — remix, transform, and build upon
+the material
+
+**Attribution** — You must give appropriate
+credit, provide a link to the license,
+and indicate if changes were made. You
+may do so in any reasonable manner, but
+not in any way that suggests the
+licensor endorses you or your use.
+
+**Non-Commercial** — You may not use the
+material for commercial purposes.
+
+**ShareAlike** — If you remix, transform, or
+build upon the material, you must distribute
+your contributions under the same license
+as the original.
+
+We encourage the reporting of bugs,
+issues, new ideas and contributions. If
+you want to report a bug, issue or have
+an idea to add to Open UCL you can email
+**openstatsonline@gmail.com**.
+
+
+\newpage
+```{r, warning=FALSE, message=FALSE, echo=FALSE, results="asis"}
+# Results table groups, in print order. Three columns:
+#   1 = Descriptive Stats + Quantiles
+#   2 = Log Transformed + Normality Tests + Upper Conf Limits
+#   3 = Other Results + UCL Support Data (support data only when a
+#       Nominated Guideline Value was entered)
+# The groups of statistics, as shown on screen (stat_groups in global.R,
+# passed in by the app so the screen and the report always match)
+groups <- params$groups
+
+# Font for the text in the plots (the page text font is set in the header above)
+report_font <- "Arial"
+
+columns <- list(c("Descriptive Stats", "Quantiles"),
+                c("Log Transformed", "Normality Tests", "Upper Conf Limits"),
+                c("Other Results", "UCL Support Data"))
+
+# One column of the results table: a borderless two-column tabular
+# (label left, value right) with bold group headings.
+column_tex <- function(tmp, group_names) {
+  out <- c("\\begin{minipage}[t]{0.32\\textwidth}",
+           "\\begin{tabular}[t]{@{}>{\\raggedright\\arraybackslash}p{1.62in}>{\\raggedleft\\arraybackslash}p{0.68in}@{}}")
+  first <- TRUE
+  for (g in group_names) {
+    if (!first) out <- c(out, "\\noalign{\\vskip 5pt}")
+    first <- FALSE
+    out <- c(out, sprintf("\\multicolumn{2}{@{}l}{\\textbf{%s}} \\\\", tex_escape(g)))
+    for (r in groups[[g]]) {
+      v <- tmp$value[match(r, tmp$Characteristic)]
+      out <- c(out, sprintf("%s & %s \\\\", tex_escape(r), tex_escape(v)))
+    }
+  }
+  c(out, "\\end{tabular}", "\\end{minipage}")
+}
+
+for (i in names(params$data)) {
+  cat("\n")
+
+  tmp <- params$data[[i]] %>%
+    mutate(across(.fns = as.character)) %>%
+    pivot_longer(cols = everything(), names_to = "Characteristic")
+
+  has_gv <- !is.na(tmp$value[match("Nominated Guideline Value", tmp$Characteristic)])
+  cols <- columns
+  if (!has_gv) cols[[3]] <- setdiff(cols[[3]], "UCL Support Data")
+
+  # Analyte heading, then the three-column results table
+  cat(sprintf("\n\\noindent{\\Large\\textbf{%s}}\n\n\\vspace{6pt}\n", tex_escape(tmp$value[match("name", tmp$Characteristic)])))
+
+  # Notes for this analyte (values left out, zero values, Land's H-UCL limit)
+  notes <- params$notes[[i]]
+  if (length(notes) > 0) {
+    cat("\n\\noindent{\\footnotesize ", paste0("Note: ", tex_escape(notes), collapse = " \\newline "), "}\n\n\\vspace{4pt}\n", sep = "")
+  }
+  cat("\n\\begingroup\\footnotesize\\setlength{\\tabcolsep}{3pt}\\renewcommand{\\arraystretch}{1.1}\n\\noindent")
+  cat(column_tex(tmp, cols[[1]]), sep = "\n")
+  cat("\\hfill\n")
+  cat(column_tex(tmp, cols[[2]]), sep = "\n")
+  cat("\\hfill\n")
+  cat(column_tex(tmp, cols[[3]]), sep = "\n")
+  cat("\n\\endgroup\n\n")
+
+  # Left column = raw data plots, right column = log data plots.
+  # The plots fill the rest of the page.
+  # (made shorter when there are notes above the table, so the page never overflows)
+  note_lines <- if (length(notes) > 0) sum(ceiling(nchar(notes) / 140)) else 0
+  plot_height <- round(6.2 - 0.17 * note_lines - if (note_lines > 0) 0.1 else 0, 2)   # inches
+  plot_file <- knitr::fig_path(paste0("-plots-", match(i, names(params$data)), ".pdf"))
+  dir.create(dirname(plot_file), recursive = TRUE, showWarnings = FALSE)
+  plot_grob <- arrangeGrob(params$my_qqplot[[i]], params$my_qqplotlog[[i]],
+                           params$my_boxplot[[i]], params$my_boxplotlog[[i]],
+                           params$my_hist[[i]], params$my_histlog[[i]], ncol = 2)
+  # Plot text in Arial, to match the report. cairo_pdf uses the fonts
+  # installed on the computer (and a look-alike if Arial is missing).
+  # If cairo is not available, fall back to R's standard PDF device
+  # (Helvetica, which looks almost the same as Arial).
+  saved <- FALSE
+  if (capabilities("cairo")) {
+    saved <- tryCatch({
+      ggsave(plot_file, plot_grob, width = 7, height = plot_height, units = "in",
+             device = cairo_pdf, family = report_font)
+      TRUE
+    }, error = function(e) FALSE)
+  }
+  if (!saved) {
+    ggsave(plot_file, plot_grob, width = 7, height = plot_height, units = "in")
+  }
+  cat(sprintf("\n\\vspace{8pt}\n\\begin{center}\\includegraphics[width=7in,height=%sin]{%s}\\end{center}\n", plot_height, plot_file))
+  cat("\n\\newpage\n")
+}
+```
